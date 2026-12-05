@@ -137,7 +137,7 @@ def part_persona_is_model_independent() -> None:
     blocks = []
     for base, model in (("https://api.deepseek.com", "deepseek-chat"),
                         ("https://api.openai.com/v1", "gpt-4o-mini"),
-                        ("http://127.0.0.1:11434/v1", "qwen2.5:7b")):
+                        ("https://api.moonshot.cn/v1", "kimi-k2")):
         client = ChatClient(ChatSettings(base_url=base, model=model, api_key="x",
                                          use_dsh_credentials=False))
         blocks.append(client.build_messages("项目怎么样了", None,

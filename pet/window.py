@@ -951,7 +951,7 @@ class PetWindow(QOpenGLWidget):
 
     def _chat_setup_hint(self) -> str:
         return ("我还不会说话呢～右键点我 →「设置…」→「对话」,"
-                "填一个 API Key,或者把地址改成 127.0.0.1 用本地模型(Ollama)。\n"
+                "填一个 API Key 就能聊天啦。\n"
                 "不配置也没关系,我可以只当桌宠陪你。")
 
     def maybe_show_chat_setup_hint(self) -> None:

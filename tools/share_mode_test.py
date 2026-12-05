@@ -1,9 +1,9 @@
-"""分享场景验证:无 Key 优雅降级 / 本地模型免 Key / 首次启动提示 / 服务商预设。
+"""分享场景验证:无 Key 优雅降级 / 本机地址免 Key / 首次启动提示 / 服务商预设。
 
 对应用户的要求(会免费分享给别人,别人那台机器也要能用):
   1. 没有 Key 时**不报错、不打扰**,安静地当纯桌宠
   2. 首次启动且没有可用后端时,**提示一次**去哪配(之后不再弹)
-  3. 支持本地模型(Ollama 等):**指向 127.0.0.1 时不需要 Key**,请求也不带鉴权头
+  3. 指向 127.0.0.1 的自建服务不需要 Key,请求也不带鉴权头
   4. 设置面板的「服务商预设」能一键填好地址与模型名
 
 不消耗任何真实额度:用一个本地假服务器当"本机模型服务"。
@@ -73,9 +73,9 @@ def part_chat_layer() -> None:
         check("无 Key 时抛出可读的错误(而不是崩)", False)
     except ChatError as exc:
         text = str(exc)
-        check("错误信息告诉用户去哪配", "设置" in text and "Ollama" in text, text[:80])
+        check("错误信息告诉用户去哪配", "设置" in text, text[:80])
 
-    local = ChatClient(ChatSettings(base_url="http://127.0.0.1:11434/v1",
+    local = ChatClient(ChatSettings(base_url="http://127.0.0.1:8000/v1",
                                     api_key="", api_key_env="NO_SUCH_ENV_XYZ",
                                     use_dsh_credentials=False))
     check("本机服务且没有 Key → 可用", local.available())
@@ -85,7 +85,7 @@ def part_chat_layer() -> None:
           ChatClient(ChatSettings(base_url="http://localhost:8000/v1", api_key="",
                                   api_key_env="NO_SUCH_ENV_XYZ", use_dsh_credentials=False)).available())
     check("局域网地址不算本地(仍需 Key)",
-          not ChatClient(ChatSettings(base_url="http://192.168.1.9:11434/v1", api_key="",
+          not ChatClient(ChatSettings(base_url="http://192.168.1.9:8000/v1", api_key="",
                                       api_key_env="NO_SUCH_ENV_XYZ",
                                       use_dsh_credentials=False)).available())
 
@@ -105,11 +105,11 @@ def part_chat_layer() -> None:
     server.shutdown()
 
     print("\n[3] 服务商预设")
-    for key in ("deepseek", "openai", "ollama"):
+    for key in ("deepseek", "openai"):
         check(f"预设 {key} 存在地址与模型名", key in PROVIDER_PRESETS
               and len(PROVIDER_PRESETS[key]) == 2, str(PROVIDER_PRESETS.get(key)))
-    check("Ollama 预设指向本机(所以免 Key)",
-          PROVIDER_PRESETS["ollama"][0].startswith("http://127.0.0.1"))
+    check("已移除 Ollama 本地预设(用户要求不要本地 AI)",
+          "ollama" not in PROVIDER_PRESETS, str(sorted(PROVIDER_PRESETS)))
 
 
 def part_ui() -> None:
@@ -165,7 +165,7 @@ def part_ui() -> None:
             window.open_chat()
             check("没有弹出输入框", not chat.isVisible())
             text = bubble.label.text()
-            check("气泡给出了配置指引", "设置" in text and "Ollama" in text, text[:60])
+            check("气泡给出了配置指引", "设置" in text, text[:60])
             check("气泡可见", bubble.isVisible())
 
         elif n == 3:
@@ -181,9 +181,9 @@ def part_ui() -> None:
             check("再次调用不会再弹", not bubble.isVisible())
 
         elif n == 4:
-            print("\n[8] 切成本地服务后应当立刻可用")
-            cfg.chat_base_url = "http://127.0.0.1:11434/v1"
-            cfg.chat_model = "qwen2.5:7b"
+            print("\n[8] 自定义本机地址(无 Key)也应当立刻可用")
+            cfg.chat_base_url = "http://127.0.0.1:8000/v1"
+            cfg.chat_model = "local-model"
             window.apply_config()
             check("改成 127.0.0.1 后 available() 为 True", window.chat_available())
             ready, source = window.chat_ready()
@@ -195,14 +195,9 @@ def part_ui() -> None:
         elif n == 5:
             print("\n[9] 设置面板的服务商预设")
             dialog = window.make_settings_dialog()
-            dialog.provider.setCurrentIndex(dialog.provider.findData("ollama"))
-            dialog.provider.currentIndexChanged.emit(dialog.provider.currentIndex())
-            check("选 Ollama 后地址自动填对",
-                  dialog.chat_base_url.text() == PROVIDER_PRESETS["ollama"][0],
-                  dialog.chat_base_url.text())
-            check("选 Ollama 后模型名自动填对",
-                  dialog.chat_model.text() == PROVIDER_PRESETS["ollama"][1],
-                  dialog.chat_model.text())
+            check("下拉里没有 Ollama 选项",
+                  dialog.provider.findData("ollama") < 0,
+                  "下拉里还有 ollama")
             dialog.provider.setCurrentIndex(dialog.provider.findData("deepseek"))
             dialog.provider.currentIndexChanged.emit(dialog.provider.currentIndex())
             check("切回 DeepSeek 也能填对",

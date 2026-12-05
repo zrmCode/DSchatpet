@@ -23,17 +23,15 @@ from urllib.parse import urlparse
 PROVIDER_PRESETS = {
     "deepseek": ("https://api.deepseek.com", "deepseek-chat"),
     "openai": ("https://api.openai.com/v1", "gpt-4o-mini"),
-    "ollama": ("http://127.0.0.1:11434/v1", "qwen2.5:7b"),
 }
 
 #: 设置面板里的下拉显示名
 PROVIDER_LABELS = {
     "deepseek": "DeepSeek 官方(需 Key)",
     "openai": "OpenAI(需 Key)",
-    "ollama": "Ollama 本地(免费,无需 Key)",
 }
 
-#: 这些主机上的服务默认不需要 API Key(本地模型/自建中转)
+#: 这些主机上的服务默认不需要 API Key(自建中转/自定义地址)
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
 
 #: 内置人设:气泡很小,必须限制长度
@@ -291,7 +289,7 @@ class ChatClient:
     def available(self) -> bool:
         """对话是否可用:有 Key,或指向本机服务。
 
-        不可用时**不该报错**——桌宠要能安静地当"纯桌宠"用(用户可选择填 Key 或本地模型)。
+        不可用时**不该报错**——桌宠要能安静地当"纯桌宠"用(用户可选择填 Key)。
         """
         return bool(self.resolve_api_key()) or self.is_local_endpoint()
 
@@ -339,7 +337,7 @@ class ChatClient:
         if not key and not local:
             raise ChatError(
                 "还没配置对话 Key:右键桌宠 →「设置…」→ 对话 里填一个,"
-                "或把接口地址改成本机服务(如 Ollama)。不填也能当纯桌宠玩。"
+                "不填也能当纯桌宠玩。"
             )
 
         tools = build_tools(self.settings.expressions, self.settings.motions)
@@ -373,7 +371,7 @@ class ChatClient:
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         if key:
             headers["Authorization"] = f"Bearer {key}"
-        # 本地服务(如 Ollama)通常不校验鉴权头,没有 Key 时不带 Authorization
+        # 本机自建服务通常不校验鉴权头,没有 Key 时不带 Authorization
 
         request = urllib.request.Request(
             self.endpoint(),

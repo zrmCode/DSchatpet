@@ -39,7 +39,7 @@ from .chat import PROVIDER_LABELS, PROVIDER_PRESETS, ChatClient, ChatSettings
 from .config import Config
 
 #: 下拉里的顺序;最后一个是"自定义"
-PROVIDER_ORDER = ["deepseek", "openai", "ollama", "custom"]
+PROVIDER_ORDER = ["deepseek", "openai", "custom"]
 
 
 def _fixed_hint(text: str) -> QLabel:
@@ -144,8 +144,8 @@ class SettingsDialog(QDialog):
                 self.provider.addItem(PROVIDER_LABELS.get(key, key), key)
         self.provider.currentIndexChanged.connect(self._on_provider_changed)
         self.provider_hint = QLabel(
-            "DeepSeek / OpenAI 需要 API Key;Ollama 等本机服务不需要 Key。"
-            "分享给别人时,**每台机器各自填自己的 Key**,或改用本地模型。"
+            "DeepSeek / OpenAI 需要 API Key。"
+            "分享给别人时,**每台机器各自填自己的 Key**。"
         )
         self.provider_hint.setWordWrap(True)
         self.provider_hint.setStyleSheet("color: #888;")
@@ -156,7 +156,7 @@ class SettingsDialog(QDialog):
         #: ⚠️ Key 只认你自己填的这一处:程序**不会**去读环境变量,也不会去翻
         #: ``~/.dsh/.credentials.yaml`` 之类的凭据文件(用户要求"apikey 只应该自己填";
         #: 对分享出去的桌宠来说,悄悄读别人机器上的凭据文件也不合适)。
-        self.chat_api_key.setPlaceholderText("在这里粘贴你自己的 Key(不填就用本地模型)")
+        self.chat_api_key.setPlaceholderText("在这里粘贴你自己的 Key")
         self.chat_history = QSpinBox()
         self.chat_history.setRange(0, 50)
         self.chat_history.setSuffix(" 轮")
@@ -177,8 +177,7 @@ class SettingsDialog(QDialog):
         chat_form.addRow("接口地址", self.chat_base_url)
         chat_form.addRow("模型名", self.chat_model)
         chat_form.addRow("API Key", self.chat_api_key)
-        chat_form.addRow("", _fixed_hint("Key 只由你自己填:程序不读环境变量、也不读别处的凭据文件。"
-                                         "完全不想用 Key 就把地址改成本机服务(Ollama)。"))
+        chat_form.addRow("", _fixed_hint("Key 只由你自己填:程序不读环境变量、也不读别处的凭据文件。"))
         chat_form.addRow("记忆轮数", self.chat_history)
         chat_form.addRow("请求超时", self.chat_timeout)
         chat_form.addRow("气泡停留", self.chat_bubble_seconds)
@@ -200,7 +199,7 @@ class SettingsDialog(QDialog):
         self.idle_autonomy = QCheckBox("待机时自己换表情 / 做小动作(免费、无需 Key)")
         self.idle_llm_thoughts = QCheckBox("待机时让模型自己「想事情」—— 会消耗少量 API 费用")
         self.idle_thought_bubble = QCheckBox("把内心独白显示在气泡里(关掉就只做动作)")
-        idle_hint = QLabel("「想事情」需要可用的对话后端(Key 或本地模型),没有时会自动跳过,不会报错。\n"
+        idle_hint = QLabel("「想事情」需要可用的对话后端(填了 Key),没有时会自动跳过,不会报错。\n"
                            "待机节奏(多久动一次、多久想一次)由程序控制,不进面板。")
         idle_hint.setWordWrap(True)
         idle_hint.setStyleSheet("color: #888;")
@@ -438,11 +437,7 @@ class SettingsDialog(QDialog):
             url, model = PROVIDER_PRESETS[key]
             self.chat_base_url.setText(url)
             self.chat_model.setText(model)
-            if key == "ollama":
-                self.chat_api_key.clear()
-                self.chat_api_key.setPlaceholderText("本机服务无需 Key")
-            else:
-                self.chat_api_key.setPlaceholderText("留空则用环境变量或 DSH 凭据")
+            self.chat_api_key.setPlaceholderText("在这里粘贴你自己的 Key")
 
     def _load_values(self) -> None:
         """把配置回填到面板。
